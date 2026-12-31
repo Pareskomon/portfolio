@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090d14">
+<title>Neural Flow — Signal Network</title>
+<style>
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#090d14}
+.scene{position:relative;width:100%;height:100%;overflow:hidden;background:#090d14}
+canvas{display:block;width:100%;height:100%}
+.controls{position:absolute;top:16px;right:16px;display:flex;gap:7px}
+.controls button{width:35px;height:35px;border:1px solid #d7f47d73;border-radius:5px;background:#101722ea;color:#d7f47d;font:700 16px/1 Consolas,monospace;cursor:pointer}
+.controls button:hover,.controls button:focus-visible{border-color:#d7f47d;background:#1b2933;outline:none}
+</style>
+</head>
+<body>
+<main class="scene" aria-label="Abstract neural network with straight green connections and moving signals">
+  <canvas id="network" role="img" aria-label="Green points travel along straight branching lines across a layered network"></canvas>
+  <div class="controls"><button id="pause" type="button" aria-label="Pause animation" title="Pause or resume">Ⅱ</button><button id="remix" type="button" aria-label="Randomize nodes and connections" title="Randomize nodes and connections">↻</button></div>
+</main>
+<script>
+'use strict';
+const canvas=document.getElementById('network');
+const ctx=canvas.getContext('2d',{alpha:false});
+const base=document.createElement('canvas');
+const bg=base.getContext('2d',{alpha:false});
+const pauseButton=document.getElementById('pause');
+const remixButton=document.getElementById('remix');
+const xStops=[.055,.18,.31,.44,.57,.70,.83,.95];
+const green='#d7f47d';
+let width=1,height=1,layers=[],nodes=[],edges=[],particles=[];
+let running=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+let raf=0,timer=0,last=0;
+const random=(a,b)=>a+Math.random()*(b-a);
+
+function build(){
+  nodes=[];edges=[];
+  const counts=xStops.map(()=>Math.floor(random(2,7)));
+  layers=counts.map((count,layer)=>{
+    const group=[];
+    for(let index=0;index<count;index++){
+      const y=.17+.66*index/(count-1);
+      const node={x:xStops[layer]+random(-.006,.006),y:y+random(-.022,.022),out:[]};
+      group.push(node);nodes.push(node);
+    }
+    return group;
+  });
+  for(let layer=0;layer<layers.length-1;layer++){
+    for(const source of layers[layer]){
+      const sorted=[...layers[layer+1]].sort((a,b)=>Math.abs(a.y-source.y)-Math.abs(b.y-source.y));
+      const chosen=layer===0?[...sorted]:sorted.slice(0,2);
+      const total=Math.min(sorted.length,layer===6?2:4);
+      while(chosen.length<total){const target=sorted[Math.floor(Math.random()*sorted.length)];if(!chosen.includes(target))chosen.push(target)}
+      for(const target of chosen){const edge={a:source,b:target,alpha:random(.17,.35)};source.out.push(edge);edges.push(edge)}
+    }
+  }
+  particles=[];
+  for(let i=0;i<34;i++)particles.push(makeParticle(true));
+  renderBase();draw();
+}
+function makeParticle(scattered=false){
+  const start=layers[0][Math.floor(Math.random()*layers[0].length)];
+  const list=scattered?edges:start.out;
+  return {edge:list[Math.floor(Math.random()*list.length)],t:scattered?Math.random():0,speed:random(.38,.74),size:random(1.5,2.7)};
+}
+function px(node){return node.x*width}
+function py(node){return node.y*height}
+function renderBase(){
+  if(!nodes.length)return;
+  bg.fillStyle='#090d14';bg.fillRect(0,0,width,height);
+  bg.strokeStyle=green;bg.lineWidth=1;
+  for(const edge of edges){
+    bg.globalAlpha=edge.alpha;
+    bg.beginPath();bg.moveTo(px(edge.a),py(edge.a));bg.lineTo(px(edge.b),py(edge.b));bg.stroke();
+  }
+  for(const node of nodes){
+    const x=px(node),y=py(node);
+    bg.globalAlpha=.17;bg.fillStyle=green;
+    bg.beginPath();bg.arc(x,y,12,0,Math.PI*2);bg.fill();
+    bg.globalAlpha=.95;bg.fillStyle='#101722';bg.strokeStyle=green;bg.lineWidth=1.3;
+    bg.beginPath();bg.arc(x,y,5.5,0,Math.PI*2);bg.fill();bg.stroke();
+    bg.fillStyle=green;bg.beginPath();bg.arc(x,y,2,0,Math.PI*2);bg.fill();
+  }
+  bg.globalAlpha=1;
+}
+function draw(){
+  ctx.drawImage(base,0,0);
+  ctx.strokeStyle=green;ctx.fillStyle=green;ctx.lineCap='round';
+  for(const p of particles){
+    const a=p.edge.a,b=p.edge.b,t=p.t;
+    const x=px(a)+(px(b)-px(a))*t,y=py(a)+(py(b)-py(a))*t;
+    const back=Math.max(0,t-.13);
+    ctx.globalAlpha=.42;ctx.lineWidth=p.size*1.6;
+    ctx.beginPath();ctx.moveTo(px(a)+(px(b)-px(a))*back,py(a)+(py(b)-py(a))*back);ctx.lineTo(x,y);ctx.stroke();
+    ctx.globalAlpha=1;ctx.beginPath();ctx.arc(x,y,p.size,0,Math.PI*2);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+}
+function advance(dt){
+  for(const p of particles){
+    p.t+=dt*p.speed;
+    if(p.t<1)continue;
+    const options=p.edge.b.out;
+    if(options.length){p.edge=options[Math.floor(Math.random()*options.length)];p.t=0}
+    else{const fresh=makeParticle();p.edge=fresh.edge;p.t=0;p.speed=fresh.speed;p.size=fresh.size}
+  }
+}
+function schedule(){timer=setTimeout(()=>{raf=requestAnimationFrame(frame)},50)}
+function frame(now){
+  if(!running)return;
+  const dt=last?Math.min((now-last)/1000,.1):0;
+  last=now;advance(dt);draw();schedule();
+}
+function resize(){
+  const rect=canvas.getBoundingClientRect();
+  const scale=Math.min(1,Math.sqrt(700000/Math.max(1,rect.width*rect.height)));
+  width=Math.max(1,Math.round(rect.width*scale));height=Math.max(1,Math.round(rect.height*scale));
+  canvas.width=base.width=width;canvas.height=base.height=height;
+  renderBase();draw();
+}
+function syncButton(){pauseButton.textContent=running?'Ⅱ':'▶';pauseButton.setAttribute('aria-label',running?'Pause animation':'Resume animation')}
+pauseButton.addEventListener('click',()=>{
+  running=!running;syncButton();
+  if(running){last=0;schedule()}else{clearTimeout(timer);cancelAnimationFrame(raf)}
+});
+remixButton.addEventListener('click',build);
+window.addEventListener('resize',resize);
+build();resize();syncButton();if(running)schedule();
+</script>
+</body>
+</html>

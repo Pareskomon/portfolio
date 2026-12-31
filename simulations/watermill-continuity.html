@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="A real-time 2D hydraulic waterwheel sandbox with movable slates and an electrical generator.">
+<title>HYDRO - Watermill Laboratory: Continuity</title>
+<style>
+:root{color-scheme:dark;--bg:#080e16;--panel:#111b27;--line:#253749;--text:#ecf3fa;--muted:#9babbe;--cyan:#79e1fb;--green:#83e2b1;--amber:#f3bf78;font-family:Inter,Segoe UI,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 40% 0,#142233,#070d15 70%);color:var(--text);font-size:14px;line-height:1.5}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid var(--cyan);outline-offset:4px}
+.wrap{max-width:1850px;margin:auto;padding:23px 2.5vw 26px}.header{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:22px}.identity{display:flex;align-items:center;gap:13px}.logo{width:39px;height:39px;border:1px solid #63b4d8;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,#182f43,#0d1724);box-shadow:0 0 22px #2c97d220}.logo svg{width:26px;height:26px;fill:none;stroke:#93e4ff;stroke-width:1.4;stroke-linecap:round}.identity h1{font-size:28px;font-weight:500;letter-spacing:-1.4px;line-height:1.05;margin:0 0 4px}.identity small{font-size:11px;text-transform:uppercase;letter-spacing:1.8px;color:#93a9c1}.status{display:flex;align-items:center;gap:8px;border:1px solid #304357;padding:8px 12px;border-radius:100px;font-size:12px;color:#b4c6d7}.status-dot{width:7px;height:7px;background:var(--green);border-radius:50%;box-shadow:0 0 12px #83e2b18e}.metrics{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;gap:12px;margin-bottom:14px}.metric{background:linear-gradient(145deg,#141f2b,#0d1722);border:1px solid #2a4054;border-radius:11px;padding:15px 18px;min-width:0;position:relative;overflow:hidden}.metric.primary{background:radial-gradient(ellipse at 0% 0,#183747,#12202d 65%);border-color:#40778c}.metric .label{display:block;color:#b1c1d2;font-size:12px;font-weight:500;margin-bottom:6px}.metric .val{font-size:clamp(28px,3vw,42px);line-height:1.15;font-weight:300;letter-spacing:-2px;white-space:nowrap;font-variant-numeric:tabular-nums}.metric .val span{font-size:14px;color:#93c4d7;letter-spacing:0;margin-left:5px}.metric.primary .val{color:#aff0ff}.metric .sub{margin-top:6px;color:#8398af;font-size:11px;display:block}.metric #spark{position:absolute;right:13px;bottom:13px;width:100px;height:26px;opacity:.85}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:14px;align-items:stretch}.simulation{position:relative;background:#0b1420;border:1px solid #304458;border-radius:13px;overflow:hidden;min-width:0;display:flex;flex-direction:column}.scene-top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #283c4e;background:#111c28}.scene-label{font-size:12px;font-weight:600;color:#cbdce9}.mode-label{color:#8ba5bb;font-size:11px;white-space:nowrap}.canvas-wrap{position:relative;flex:1;min-height:360px;aspect-ratio:12/6.8;display:flex;align-items:center;justify-content:center;background:#0b1420}#hydro{display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none;outline:0;cursor:crosshair}.canvas-foot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;background:#101b28;border-top:1px solid #283c4e;padding:11px 14px;font-size:12px;color:#9db0c2}.canvas-foot b{color:#cadbe7;font-weight:500}.key{font-family:Consolas,monospace;font-size:11px;display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;border:1px solid #53657a;background:#243243;border-radius:4px;color:#e5eef6;padding:0 4px}.side{display:flex;flex-direction:column;gap:12px}.panel{border:1px solid #2a4054;background:linear-gradient(150deg,#141f2c,#101923);border-radius:11px;padding:17px}.panel h2{font-size:15px;font-weight:600;letter-spacing:-.2px;margin:0 0 16px;color:#dfecf6}.setting{margin-bottom:18px}.setting:last-child{margin-bottom:0}.setting-header{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#becedf;gap:8px}.setting-header output{color:#a9ebff;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}.desc{font-size:11px;margin:6px 0 0;color:#8fa4b9;line-height:1.5}input[type=range]{appearance:none;-webkit-appearance:none;height:5px;width:100%;margin:13px 0 0;display:block;background:linear-gradient(90deg,#6dd3f4 0 var(--fill,50%),#334658 var(--fill,50%) 100%);border-radius:10px}input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:16px;height:16px;border:2px solid #d1f4ff;background:#8de1fc;border-radius:50%;box-shadow:0 0 12px #68dbf880;cursor:grab}input[type=range]::-moz-range-thumb{width:13px;height:13px;border:2px solid #d1f4ff;background:#8de1fc;border-radius:50%;cursor:grab}.button{display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid #38546b;padding:10px 12px;min-height:42px;background:#192d3d;color:#c8dced;border-radius:7px;font-size:13px;font-weight:500;transition:background .15s,border-color .15s}.button:hover{background:#24455a;border-color:#6db4d5}.button.primary{background:#70d7ef;border-color:#9ceeff;color:#102733;font-weight:650}.button.primary:hover{background:#a3eaff}.button:disabled{opacity:.4;cursor:not-allowed}.button svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.tools{display:flex;flex-direction:column;gap:8px}.tool-row{display:grid;grid-template-columns:1fr 1fr;gap:7px}.slate-info{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:#a5b5c9;margin:0 0 12px}.slate-info output{font-weight:600;color:var(--amber)}.slate-help{margin:12px 0 0;color:#9fb1c4;font-size:12px;line-height:1.6}.sim-actions{margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px}.small-print{color:#93a6b8;font-size:11px;margin-top:13px;max-width:1100px}.small-print strong{color:#b4c8dc;font-weight:500}
+@media(max-width:1050px){.workspace{grid-template-columns:minmax(0,1fr) 275px}.wrap{padding:17px 18px}.side{gap:10px}.panel{padding:15px}.metric{padding:13px 12px}.metric #spark{display:none}}
+@media(max-width:850px){.workspace{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr;gap:12px}.sim-actions{grid-column:1/-1;margin-top:0}.canvas-wrap{min-height:300px}.metrics{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:550px){.wrap{padding:13px 10px}.header{margin-bottom:15px}.identity{gap:9px}.identity h1{font-size:23px}.identity small{font-size:9px}.logo{width:33px;height:33px}.status{font-size:10px;padding:6px 8px}.metrics{grid-template-columns:1fr 1fr;gap:8px}.metric .val{font-size:32px}.metric .sub{font-size:10px}.workspace{gap:9px}.canvas-wrap{min-height:235px}.side{grid-template-columns:1fr}.scene-top,.canvas-foot{padding:9px 10px}.mode-label{font-size:10px}.canvas-foot{font-size:10px}.panel{padding:15px}.sim-actions{grid-column:auto}.small-print{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.button{transition:none}}
+
+.hydraulics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:#283c4e;border-top:1px solid #283c4e}.hydraulic-stat{background:#10202c;padding:10px 12px;min-width:0}.hydraulic-stat small{display:block;color:#91aabd;font-size:10px;line-height:1.4}.hydraulic-stat strong{display:block;font-size:clamp(13px,1.5vw,19px);font-weight:500;letter-spacing:-.3px;color:#a8eaff;white-space:nowrap;font-variant-numeric:tabular-nums}.hydraulic-stat strong.limit{color:#ffcb85}.hydraulic-caption{padding:8px 14px;background:#0e1a26;border-top:1px solid #283c4e;color:#a4b9ca;font-size:11px}.hydraulic-caption b{color:#9ce5f9;font-weight:500}.hydraulic-caption .warn{color:#ffcb85}@media(max-width:550px){.hydraulics{grid-template-columns:repeat(3,minmax(0,1fr))}.hydraulic-stat{padding:8px 9px}.hydraulic-caption{font-size:10px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="header"><div class="identity"><div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4v24M5.6 10l20.8 12M5.6 22 26.4 10"/><circle cx="16" cy="16" r="11.5"/><circle cx="16" cy="16" r="3"/></svg></div><div><h1>HYDRO</h1><small>Watermill laboratory</small></div></div><div class="status"><span class="status-dot" id="runDot"></span><span id="runState">Simulation running</span></div></header>
+<div class="metrics">
+ <div class="metric primary"><span class="label">Electrical power</span><div class="val" id="power">0.0<span>W</span></div><small class="sub">Live generator output</small><canvas id="spark" width="200" height="52" aria-label="Recent power output"></canvas></div>
+ <div class="metric"><span class="label">Energy generated</span><div class="val" id="energy">0.000<span>Wh</span></div><small class="sub">Total since restart</small></div>
+ <div class="metric"><span class="label">Wheel speed</span><div class="val" id="rpm">0.0<span>RPM</span></div><small class="sub">Actual shaft rotation</small></div>
+ <div class="metric"><span class="label">Generator load</span><div class="val" id="loadMetric">55<span>%</span></div><small class="sub">Resistive electrical load</small></div>
+</div>
+<div class="workspace">
+<div class="simulation"><div class="scene-top"><span class="scene-label">Hydraulic test chamber</span><span class="mode-label" id="modeLabel">2D · Continuity + particle dynamics</span></div>
+<div class="canvas-wrap" id="canvasWrap"><canvas id="hydro" tabindex="0" aria-label="Interactive waterwheel. Drag a slate; while holding it press Q or E to rotate."></canvas></div>
+<div class="hydraulics" aria-label="Hydraulic measurements">
+<div class="hydraulic-stat"><small>Actual flow</small><strong id="actualFlow">45.0 L/s</strong></div>
+<div class="hydraulic-stat"><small>Throat area</small><strong id="throatArea">100%</strong></div>
+<div class="hydraulic-stat"><small>Throat velocity</small><strong id="throatVelocity">4.50 m/s</strong></div>
+<div class="hydraulic-stat"><small>Outlet velocity</small><strong id="outletVelocity">4.50 m/s</strong></div>
+<div class="hydraulic-stat"><small>Pressure drop</small><strong id="pressureDrop">0.0 kPa</strong></div>
+</div><div class="hydraulic-caption" id="hydraulicStatus">Q = A × v · Constant-flow supply</div>
+<div class="canvas-foot"><span><b>Drag slates</b> to move them · release to anchor</span><span>While holding: <kbd class="key">Q</kbd> <kbd class="key">E</kbd> rotate</span></div></div>
+<aside class="side">
+ <section class="panel"><h2>Water supply</h2>
+ <div class="setting"><label class="setting-header" for="flow">Flow rate <output id="flowOut">45 L/s</output></label><input type="range" id="flow" min="0" max="110" value="45" step="1"><p class="desc">Requested volumetric flow. The pump maintains it until the pressure limit is reached.</p></div>
+ <div class="setting"><label class="setting-header" for="speed">Reference inlet velocity <output id="speedOut">4.5 m/s</output></label><input type="range" id="speed" min="1.5" max="7.5" value="4.5" step=".1"><p class="desc">Sets the unrestricted channel velocity and effective channel depth.</p></div>
+ <div class="setting"><label class="setting-header" for="load">Generator load <output id="loadOut">55%</output></label><input type="range" id="load" min="0" max="100" value="55" step="1"><p class="desc">Higher load extracts more torque and slows the wheel.</p></div>
+ </section>
+ <section class="panel"><h2>Flow deflectors</h2><div class="slate-info"><span>Slates in chamber</span><output id="slateCount">0 / 12</output></div><div class="tools">
+ <button id="addSlate" class="button primary"><svg viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></svg>Add slate</button>
+ <button id="funnel" class="button">Load converging nozzle</button><div class="tool-row"><button id="rotateLeft" class="button" disabled><svg viewBox="0 0 20 20"><path d="M5 7a6 6 0 1 1 1 9M5 2v5h5"/></svg>Rotate left</button><button id="rotateRight" class="button" disabled><svg viewBox="0 0 20 20"><path d="M15 7a6 6 0 1 0-1 9M15 2v5h-5"/></svg>Rotate right</button></div>
+ <div class="tool-row"><button id="deleteSlate" class="button" disabled>Remove selected</button><button id="clearSlates" class="button" disabled>Clear slates</button></div></div>
+ <p class="slate-help">Hold a slate with the mouse, then move it freely. Press <kbd class="key">Q</kbd> or <kbd class="key">E</kbd> to rotate. Released slates remain fixed. Narrow the enclosed duct to accelerate the flow, or redirect the free jet outside it.</p></section>
+ <div class="sim-actions"><button class="button" id="pause"><svg viewBox="0 0 20 20"><path id="pauseIcon" d="M7 4v12M13 4v12"/></svg><span id="pauseLabel">Pause</span></button><button class="button" id="restart"><svg viewBox="0 0 20 20"><path d="M5 6a6.4 6.4 0 1 1-1.5 6M4 3v4.5h4.5"/></svg>Restart</button></div>
+</aside>
+</div>
+<p class="small-print"><strong>Model:</strong> Inside the outlined pressure duct, a quasi-steady incompressible stream follows the main connected passage: Q = A × v. The pump supplies the extra pressure for constriction, up to an 80 kPa acceleration-pressure limit; complete blockage stops supply. Beyond the duct, moving packets carry mass and momentum and transfer torque to wheel blades. Generator efficiency is 78%. This is a simplified single-path hydraulic model, not full CFD; split flows, turbulence, transient water hammer and viscous head losses are not resolved. Restart clears water, wheel speed and energy, while keeping your settings and slates.</p>
+</div>
+<script>
+'use strict';
+// PHYSICS_BEGIN
+const PREVIEW=new URLSearchParams(location.search).has('preview');
+const WORLD_W=12,WORLD_H=6.8,G=9.81,DT=1/150,PACKETS_PER_LITRE=8,PACKET_MASS=1/PACKETS_PER_LITRE,MAX_PARTICLES=PREVIEW?1000:3800,MAX_SLATES=12;
+const WHEEL={x:7.02,y:3.62,r:1.46,inner:.89,hub:.31,blades:12,inertia:18,efficiency:.78,genDamping:22,drag:2.3};
+const CHANNEL={ax:0,ay:1.68,bx:4.50,by:1.68,width:.10};
+const DUCT={start:.37,end:4.50,top:.86,bottom:1.63,dx:.035,maxDropKPa:80};
+const PART_R=.033,CELL=.105,GW=Math.ceil((WORLD_W+2)/CELL)+3,GH=Math.ceil((WORLD_H+2)/CELL)+3;
+function rng(seed=1271){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function clamp(x,a,b){return Math.max(a,Math.min(b,x))}
+function createModel(seed=5271){return {water:[],slates:[],angle:0,omega:0,genPower:0,energy:0,torque:0,emit:0,elapsed:0,random:rng(seed),head:new Int32Array(GW*GH),next:new Int32Array(MAX_PARTICLES),escaped:0,hydraulics:null,hydraulicKey:null}}
+function slateEnds(s){const dx=Math.cos(s.angle)*s.length/2,dy=Math.sin(s.angle)*s.length/2;return {ax:s.x-dx,ay:s.y-dy,bx:s.x+dx,by:s.y+dy,width:s.width}}
+// Quasi-steady incompressible flow in a physically outlined, pressure-fed duct.
+// Each x-section subtracts solid slate cross sections; DP finds a continuous main passage.
+// The effective depth is fixed for the selected unrestricted supply settings.
+function slatePolygon(s){
+ const c=Math.cos(s.angle),sn=Math.sin(s.angle),l=s.length*.5,w=s.width*.5;
+ return [[-l,-w],[l,-w],[l,w],[-l,w]].map(([x,y])=>({x:s.x+c*x-sn*y,y:s.y+sn*x+c*y}));
+}
+function openSections(x,polys){
+ let solids=[];
+ for(const poly of polys){
+  let ys=[];
+  for(let i=0;i<4;i++){const a=poly[i],b=poly[(i+1)%4];
+   if(Math.abs(a.x-b.x)<1e-10){if(Math.abs(x-a.x)<1e-7)ys.push(a.y,b.y);continue}
+   if(x>=Math.min(a.x,b.x)-1e-9&&x<=Math.max(a.x,b.x)+1e-9)ys.push(a.y+(b.y-a.y)*(x-a.x)/(b.x-a.x));
+  }
+  if(ys.length>=2){let lo=Math.max(DUCT.top,Math.min(...ys)),hi=Math.min(DUCT.bottom,Math.max(...ys));if(hi>lo)solids.push([lo,hi]);}
+ }
+ solids.sort((a,b)=>a[0]-b[0]);let result=[],cursor=DUCT.top;
+ for(const [lo,hi] of solids){if(lo>cursor+.002)result.push({lo:cursor,hi:lo});cursor=Math.max(cursor,hi)}
+ if(DUCT.bottom>cursor+.002)result.push({lo:cursor,hi:DUCT.bottom});
+ return result;
+}
+function solveHydraulics(m,config){
+ const full=DUCT.bottom-DUCT.top,refFlow=Math.max(0,config.flow),refSpeed=Math.max(.01,config.speed);
+ const key=[refFlow,refSpeed,...m.slates.flatMap(s=>[s.x,s.y,s.angle,s.length,s.width])].join('|');
+ if(key===m.hydraulicKey&&m.hydraulics)return m.hydraulics;
+ m.hydraulicKey=key;
+ const n=Math.ceil((DUCT.end-DUCT.start)/DUCT.dx)+1,dx=(DUCT.end-DUCT.start)/(n-1),polys=m.slates.map(slatePolygon);
+ let slices=[];
+ for(let i=0;i<n;i++){
+  let sections=openSections(DUCT.start+i*dx,polys);
+  for(const s of sections){
+   const w=s.hi-s.lo;s.width=w;s.capacity=i===0?w:0;s.score=i===0?w:-Infinity;s.prev=-1;
+   if(i===0)continue;
+   for(let j=0;j<slices[i-1].length;j++){
+    let prev=slices[i-1][j],overlap=Math.min(s.hi,prev.hi)-Math.max(s.lo,prev.lo);
+    if(prev.capacity<=0||overlap<=.002)continue;
+    let cap=Math.min(w,prev.capacity,overlap),score=prev.score+w-.25*Math.abs((s.lo+s.hi-prev.lo-prev.hi)/2);
+    if(cap>s.capacity+1e-9||(Math.abs(cap-s.capacity)<1e-9&&score>s.score)){s.capacity=cap;s.score=score;s.prev=j}
+   }
+  }
+  slices.push(sections);
+ }
+ let j=-1,best=0,score=-Infinity;for(let k=0;k<slices[n-1].length;k++){let s=slices[n-1][k];if(s.capacity>best+1e-9||(s.capacity>0&&Math.abs(s.capacity-best)<1e-9&&s.score>score)){best=s.capacity;score=s.score;j=k}}
+ const depth=refFlow>0?refFlow/(1000*refSpeed*full):0;
+ if(j<0||best<.015){return m.hydraulics={path:null,dx,full,depth,throat:0,ratio:0,actual:0,inletSpeed:0,throatSpeed:0,outletSpeed:0,pressure:refFlow>0?DUCT.maxDropKPa:0,limited:refFlow>0,blocked:true,throatX:DUCT.start,requested:refFlow}}
+ let path=new Array(n);
+ for(let i=n-1;i>=0;i--){let s=slices[i][j];path[i]={lo:s.lo,hi:s.hi,width:s.width};j=s.prev}
+ // Q/A at each cross-section. The pressure needed for constricting the
+ // stream is rho*(v_throat^2-v_ref^2)/2; rho=1000 kg/m^3.
+ let throat=full,throatIndex=0;
+ for(let i=0;i<n;i++){if(path[i].width<throat){throat=path[i].width;throatIndex=i}}
+ // Sample connectivity can expose a smaller overlap than at the nodes; retain
+ // the geometrical minimum as the displayed section, and use continuity there.
+ let ratio=throat/full,idealThroat=refSpeed/ratio,idealDrop=.5*Math.max(0,idealThroat**2-refSpeed**2);
+ let fraction=refFlow>0?Math.min(1,idealDrop>0?Math.sqrt(DUCT.maxDropKPa/idealDrop):1):0;
+ const inletSpeed=refSpeed*fraction,actual=refFlow*fraction,throatSpeed=inletSpeed/ratio,outletSpeed=inletSpeed*full/path[n-1].width;
+ return m.hydraulics={path,dx,full,depth,throat,ratio,actual,inletSpeed,throatSpeed,outletSpeed,pressure:.5*Math.max(0,throatSpeed**2-inletSpeed**2),limited:refFlow>0&&fraction<.9999,blocked:false,throatX:DUCT.start+throatIndex*dx,requested:refFlow};
+}
+function sectionAt(h,x){
+ let t=clamp((x-DUCT.start)/h.dx,0,h.path.length-1),i=Math.min(h.path.length-2,Math.floor(t)),f=t-i,a=h.path[i],b=h.path[i+1];
+ return {lo:a.lo+(b.lo-a.lo)*f,hi:a.hi+(b.hi-a.hi)*f};
+}
+function laneAt(h,x,lane){
+ let s=sectionAt(h,x),width=s.hi-s.lo,margin=Math.min(PART_R*.45,width*.12);
+ return {y:s.lo+margin+(width-2*margin)*lane,v:h.inletSpeed*h.full/width};
+}
+function advanceDuct(p,h,dt){
+ if(!h.path||h.actual<=0){p.vx=p.vy=0;return}
+ const a=laneAt(h,p.x,p.lane),b=laneAt(h,Math.min(DUCT.end,p.x+a.v*dt*.5),p.lane);
+ let nx=p.x+b.v*dt,exit=nx>=DUCT.end,x=exit?DUCT.end:nx,next=laneAt(h,x,p.lane);
+ let slope=(laneAt(h,Math.min(DUCT.end,x+.06),p.lane).y-laneAt(h,Math.max(DUCT.start,x-.06),p.lane).y)/Math.max(.001,Math.min(DUCT.end,x+.06)-Math.max(DUCT.start,x-.06));
+ p.x=x;p.y=next.y;p.vx=next.v;p.vy=next.v*clamp(slope,-3,3);
+ if(exit){let remaining=clamp((nx-DUCT.end)/Math.max(.001,b.v),0,dt);p.duct=false;p.x+=p.vx*remaining;p.y+=p.vy*remaining;}
+}
+function emitWater(m,dt,flow,speed){
+ m.emit+=Math.max(0,flow)*PACKETS_PER_LITRE*dt;let n=Math.floor(m.emit);m.emit-=n;
+ for(let i=0;i<n&&m.water.length<MAX_PARTICLES;i++){
+  let r=m.random,lane=r(),h=m.hydraulics,a=laneAt(h,DUCT.start,lane);m.water.push({x:DUCT.start,y:a.y,vx:a.v,vy:0,duct:true,lane,age:0,shade:r(),size:.75+r()*.65});
+ }
+}
+function collideSegment(p,seg,wallX=0,wallY=0,omega=0,centerX=0,centerY=0,restitution=.08,friction=.16){
+ const dx=seg.bx-seg.ax,dy=seg.by-seg.ay,ll=dx*dx+dy*dy;
+ if(ll===0)return 0;
+ let t=clamp(((p.x-seg.ax)*dx+(p.y-seg.ay)*dy)/ll,0,1),qx=seg.ax+t*dx,qy=seg.ay+t*dy,px=p.x-qx,py=p.y-qy,d2=px*px+py*py,rr=seg.width/2+PART_R;
+ if(d2>=rr*rr)return 0;
+ let d=Math.sqrt(d2),nx,ny;if(d>.000001){nx=px/d;ny=py/d}else{let len=Math.sqrt(ll);nx=-dy/len;ny=dx/len;if((p.vx-wallX)*nx+(p.vy-wallY)*ny>0){nx=-nx;ny=-ny}}
+ p.x=qx+nx*(rr+.0003);p.y=qy+ny*(rr+.0003);
+ const rx=qx-centerX,ry=qy-centerY,wx=wallX-omega*ry,wy=wallY+omega*rx,rvx=p.vx-wx,rvy=p.vy-wy,vn=rvx*nx+rvy*ny;
+ if(vn>=0)return 0;
+ const j=-(1+restitution)*vn,tx=rvx-vn*nx,ty=rvy-vn*ny,ix=j*nx-friction*tx,iy=j*ny-friction*ty;
+ p.vx+=ix;p.vy+=iy;
+ return -PACKET_MASS*(rx*iy-ry*ix);
+}
+function resolveNeighbors(m){
+ const p=m.water,head=m.head,next=m.next;head.fill(-1);
+ const gc=(x,y)=>{let a=Math.floor((x+1)/CELL),b=Math.floor((y+1)/CELL);return a>=0&&a<GW&&b>=0&&b<GH?b*GW+a:-1};
+ for(let i=0;i<p.length;i++){let k=p[i].duct?-1:gc(p[i].x,p[i].y);next[i]=-1;if(k>=0){next[i]=head[k];head[k]=i}}
+ const spacing=.070,spacing2=spacing*spacing;
+ for(let i=0;i<p.length;i++){
+  let a=p[i];if(a.duct)continue;let cx=Math.floor((a.x+1)/CELL),cy=Math.floor((a.y+1)/CELL);
+  for(let yy=Math.max(0,cy-1);yy<=Math.min(GH-1,cy+1);yy++)for(let xx=Math.max(0,cx-1);xx<=Math.min(GW-1,cx+1);xx++){
+   for(let j=head[yy*GW+xx];j>=0;j=next[j]){
+    if(j<=i)continue;let b=p[j],dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy;
+    if(d2>=spacing2||d2<1e-12)continue;
+    let d=Math.sqrt(d2),nx=dx/d,ny=dy/d,penetration=spacing-d,shift=penetration*.27;
+    a.x-=nx*shift;a.y-=ny*shift;b.x+=nx*shift;b.y+=ny*shift;
+    let rel=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny,impulse=Math.max(0,-rel)*.19+penetration*4;
+    a.vx-=impulse*nx;a.vy-=impulse*ny;b.vx+=impulse*nx;b.vy+=impulse*ny;
+   }
+  }
+ }
+}
+function stepModel(m,dt,config){
+ const h=solveHydraulics(m,config),load=clamp(config.load,0,1),water=m.water;
+ if(h.actual>0&&h.path)emitWater(m,dt,h.actual,h.inletSpeed);
+ for(let p of water){if(p.duct){advanceDuct(p,h,dt);continue}p.age+=dt;p.vy+=G*dt;p.vx*=1-dt*.035;p.x+=p.vx*dt;p.y+=p.vy*dt}
+ resolveNeighbors(m);
+ const blades=[],outer=WHEEL.r,wx=WHEEL.x,wy=WHEEL.y,omega=m.omega;
+ for(let i=0;i<WHEEL.blades;i++){
+  let a=m.angle+i*Math.PI*2/WHEEL.blades,back=a-.16;
+  blades.push({ax:wx+Math.cos(back)*WHEEL.inner,ay:wy+Math.sin(back)*WHEEL.inner,bx:wx+Math.cos(a)*outer,by:wy+Math.sin(a)*outer,width:.095});
+ }
+ const slates=m.slates.map(s=>({s,seg:slateEnds(s)}));
+ let torqueImpulse=0;
+ for(let i=water.length-1;i>=0;i--){
+  let p=water[i];if(p.duct)continue;
+  if(p.x<-1||p.x>WORLD_W+.7||p.y<-2||p.y>6.43||!Number.isFinite(p.x+p.y+p.vx+p.vy)){water[i]=water[water.length-1];water.pop();m.escaped++;continue}
+  if(p.x<4.65&&p.y>1.45&&p.y<1.89)collideSegment(p,CHANNEL,0,0,0,0,0,.02,.004);
+  for(const item of slates){let s=item.s,r=s.length/2+.17;if(Math.abs(p.x-s.x)<r&&Math.abs(p.y-s.y)<r)collideSegment(p,item.seg,s.vx||0,s.vy||0,s.spin||0,s.x,s.y,.08,.13)}
+  let dx=p.x-wx,dy=p.y-wy,r2=dx*dx+dy*dy;
+  if(r2<(outer+.23)**2&&r2>(WHEEL.hub-.10)**2){
+   for(const b of blades)torqueImpulse+=collideSegment(p,b,0,0,omega,wx,wy,.08,.28);
+  }
+  // Prevent packets from crossing the solid central hub.
+  dx=p.x-wx;dy=p.y-wy;r2=dx*dx+dy*dy;let hub=WHEEL.hub+PART_R;
+  if(r2<hub*hub){let r=Math.sqrt(r2)||.00001,nx=dx/r,ny=dy/r;p.x=wx+nx*(hub+.0002);p.y=wy+ny*(hub+.0002);let vn=p.vx*nx+p.vy*ny;if(vn<0){p.vx-=vn*nx;p.vy-=vn*ny}}
+ }
+ m.torque=torqueImpulse/dt;
+ m.omega+=torqueImpulse/WHEEL.inertia;
+ // Mechanical friction and generator torque oppose either direction of rotation.
+ let generator=WHEEL.genDamping*load,drag=WHEEL.drag+generator;
+ m.omega/=1+drag*dt/WHEEL.inertia;
+ m.omega=clamp(m.omega,-13,13);m.angle=(m.angle+m.omega*dt)%(Math.PI*2);m.genPower=WHEEL.efficiency*generator*m.omega*m.omega;
+ m.energy+=m.genPower*dt/3600;m.elapsed+=dt;
+}
+// PHYSICS_END
+const $=id=>document.getElementById(id),canvas=$('hydro'),ctx=canvas.getContext('2d',{alpha:false}),chart=$('spark'),cc=chart.getContext('2d'),TAU=Math.PI*2;
+let m=createModel(),config={flow:45,speed:4.5,load:.55},view={w:1,h:1,dpr:1,scale:1,ox:0,oy:0},selected=null,held=null,pointerId=null,offset={x:0,y:0},keys={q:false,e:false},paused=false,frame=0,last=0,accum=0,nextID=1,smoothPower=0,powerHistory=Array(64).fill(0),prevSample=0;
+let backdrop=document.createElement('canvas'),bg=backdrop.getContext('2d');
+const slatePalette=['#e9b777','#a6d5dd','#d8b2eb','#e6a78c','#aed9a6'];
+function gradient(c,x1,y1,x2,y2,stops){let g=c.createLinearGradient(x1,y1,x2,y2);for(let [t,color] of stops)g.addColorStop(t,color);return g}
+function textAt(text,x,y,size=.13,color='#a6bbce',align='left'){ctx.font=size+'px Segoe UI, sans-serif';ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(text,x,y)}
+function rectRound(x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h)}
+function makeBackdrop(){
+ backdrop.width=canvas.width;backdrop.height=canvas.height;const s=view.scale*view.dpr;
+ bg.setTransform(1,0,0,1,0,0);let gr=bg.createLinearGradient(0,0,0,backdrop.height);gr.addColorStop(0,'#111e2d');gr.addColorStop(.65,'#0b141f');gr.addColorStop(1,'#09131e');bg.fillStyle=gr;bg.fillRect(0,0,backdrop.width,backdrop.height);
+ bg.setTransform(s,0,0,s,view.ox*view.dpr,view.oy*view.dpr);
+ bg.strokeStyle='#5c819818';bg.lineWidth=.011;
+ for(let x=0;x<=WORLD_W;x+=.25){bg.beginPath();bg.moveTo(x,0);bg.lineTo(x,WORLD_H);bg.stroke()}
+ for(let y=0;y<=WORLD_H;y+=.25){bg.beginPath();bg.moveTo(0,y);bg.lineTo(WORLD_W,y);bg.stroke()}
+ for(let x=0;x<=WORLD_W;x++){bg.strokeStyle='#7093ac22';bg.beginPath();bg.moveTo(x,0);bg.lineTo(x,WORLD_H);bg.stroke()}
+ for(let y=0;y<=WORLD_H;y++){bg.beginPath();bg.moveTo(0,y);bg.lineTo(WORLD_W,y);bg.stroke()}
+ let glow=bg.createRadialGradient(6.9,3.3,0,6.9,3.3,4.2);glow.addColorStop(0,'#1c557037');glow.addColorStop(1,'#285b8300');bg.fillStyle=glow;bg.fillRect(1,0,11,WORLD_H);
+ // The outflow basin is a physical drain; the water packets disappear across its lip.
+ bg.fillStyle=gradient(bg,0,6.22,0,6.8,[[0,'#0b3547'],[1,'#0a2030']]);bg.fillRect(0,6.35,WORLD_W,.45);bg.fillStyle='#5cdaed66';bg.fillRect(0,6.35,WORLD_W,.018);
+ bg.fillStyle='#223e4c';bg.fillRect(0,6.62,WORLD_W,.18);
+ // Engineering scale ticks are drawn only at the edge of the chamber.
+ bg.font='.105px Consolas, monospace';bg.textAlign='left';bg.fillStyle='#7d98ad';for(let x=1;x<12;x++){bg.fillRect(x,.13,.012,.09);bg.fillText(x+' m',x+.03,.17)}
+}
+function resize(){let b=canvas.getBoundingClientRect();view.w=Math.max(1,b.width);view.h=Math.max(1,b.height);view.dpr=PREVIEW?1:Math.min(window.devicePixelRatio||1,1.8);canvas.width=Math.max(1,Math.round(view.w*view.dpr));canvas.height=Math.max(1,Math.round(view.h*view.dpr));view.scale=Math.min(view.w/WORLD_W,view.h/WORLD_H);view.ox=(view.w-WORLD_W*view.scale)/2;view.oy=(view.h-WORLD_H*view.scale)/2;makeBackdrop();draw()}
+function toWorld(e){const b=canvas.getBoundingClientRect();return {x:(e.clientX-b.left-view.ox)/view.scale,y:(e.clientY-b.top-view.oy)/view.scale}}
+function drawChannel(){
+ // The channel floor and inlet casing match the collision geometry.
+ ctx.fillStyle='#0b121b';ctx.fillRect(0,1.70,4.49,.24);
+ ctx.fillStyle=gradient(ctx,0,1.68,0,1.97,[[0,'#526677'],[.25,'#354b5b'],[1,'#1b2937']]);ctx.fillRect(0,1.68,4.5,.19);
+ ctx.fillStyle='#91b4ce';ctx.fillRect(0,1.68,4.5,.018);
+ ctx.fillStyle='#223443';ctx.fillRect(0,.86,.37,.84);ctx.strokeStyle='#6d98ae';ctx.lineWidth=.025;ctx.strokeRect(0,.86,.37,.84);
+ ctx.fillStyle='#0b2637';ctx.fillRect(.09,1.05,.28,.51);ctx.strokeStyle='#39a3c966';ctx.strokeRect(.09,1.05,.28,.51);
+ for(let x=.53;x<4.4;x+=.46){ctx.fillStyle='#748fa2';ctx.beginPath();ctx.arc(x,1.80,.026,0,TAU);ctx.fill()}
+ // The upper wall makes this a closed, pressure-fed duct rather than a free jet.
+ ctx.fillStyle='#314b5c';ctx.fillRect(DUCT.start,DUCT.top-.105,DUCT.end-DUCT.start,.12);
+ ctx.fillStyle='#8eafbf';ctx.fillRect(DUCT.start,DUCT.top-.008,DUCT.end-DUCT.start,.018);
+ textAt('PRESSURIZED DUCT',2.42,.63,.12,'#a8c9da','center');
+ textAt('FREE JET',4.9,1.03,.10,'#91a8bb','left');
+ textAt('INLET',.46,.54,.105,'#a8c9da');
+ // A light path guides attention, without suggesting invisible walls.
+ ctx.strokeStyle='#5bdbf72b';ctx.lineWidth=.015;ctx.setLineDash([.07,.08]);ctx.beginPath();ctx.moveTo(4.50,1.7);ctx.lineTo(4.50,2.35);ctx.stroke();ctx.setLineDash([]);
+}
+function drawPressureStream(){
+ const h=solveHydraulics(m,config);if(!h.path||h.actual<=0)return;
+ const p=h.path;
+ ctx.save();ctx.beginPath();ctx.moveTo(DUCT.start,p[0].lo);
+ for(let i=1;i<p.length;i++)ctx.lineTo(DUCT.start+i*h.dx,p[i].lo);
+ for(let i=p.length-1;i>=0;i--)ctx.lineTo(DUCT.start+i*h.dx,p[i].hi);
+ ctx.closePath();ctx.fillStyle='#219ac52b';ctx.fill();ctx.strokeStyle='#73d7f352';ctx.lineWidth=.012;ctx.stroke();
+ if(h.ratio<.995){const x=h.throatX,s=sectionAt(h,x);ctx.strokeStyle='#e6f7ffa8';ctx.lineWidth=.016;ctx.setLineDash([.06,.035]);ctx.beginPath();ctx.moveTo(x,s.lo);ctx.lineTo(x,s.hi);ctx.stroke();ctx.setLineDash([]);textAt('THROAT · '+Math.round(h.ratio*100)+'%',x,2.04,.105,'#b8eaff','center')}
+ ctx.restore();
+}
+function drawFluid(){
+ const water=m.water;ctx.save();ctx.globalCompositeOperation='screen';
+ const palettes=[['rgba(25,107,154,.64)','rgba(74,191,232,.66)'],['rgba(42,155,201,.73)','rgba(155,230,255,.78)'],['rgba(70,186,220,.75)','rgba(202,244,255,.86)']];
+ for(let k=0;k<palettes.length;k++){
+  ctx.strokeStyle=palettes[k][0];ctx.lineWidth=.045;ctx.lineCap='round';ctx.beginPath();
+  for(const p of water){if(Math.floor(p.shade*3)!==k)continue;let speed=Math.hypot(p.vx,p.vy),tail=Math.min(.034,.14/Math.max(1,speed));ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*tail,p.y-p.vy*tail)}ctx.stroke();
+  ctx.fillStyle=palettes[k][1];ctx.beginPath();for(const p of water){if(Math.floor(p.shade*3)!==k)continue;let r=.024*p.size;ctx.moveTo(p.x+r,p.y);ctx.arc(p.x,p.y,r,0,TAU)}ctx.fill();
+ }
+ ctx.restore();
+ // Animated runoff ripples remain below the drain boundary; no fake upstream motion.
+ ctx.save();ctx.strokeStyle='#57c5dc30';ctx.lineWidth=.012;const t=m.elapsed;
+ for(let i=0;i<16;i++){let x=(i*.85+t*.37)%12.8-0.4,y=6.42+Math.sin(i*3.7)*.045;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+.15,y-.035,x+.30,y);ctx.stroke()}ctx.restore();
+}
+function drawWheel(){
+ const w=WHEEL,theta=m.angle;
+ ctx.save();ctx.translate(w.x,w.y);
+ // Subtle contact shadow and a fixed supporting bearing behind the shaft.
+ let h=ctx.createRadialGradient(0,0,w.r*.35,0,0,w.r*1.38);h.addColorStop(0,'#0000');h.addColorStop(.7,'#0005');h.addColorStop(1,'#0000');ctx.fillStyle=h;ctx.fillRect(-2,-2,4,4);
+ ctx.fillStyle='#2b3a47';ctx.beginPath();ctx.moveTo(-.23,.19);ctx.lineTo(.23,.19);ctx.lineTo(.61,2.75);ctx.lineTo(-.61,2.75);ctx.closePath();ctx.fill();ctx.strokeStyle='#647686';ctx.lineWidth=.025;ctx.stroke();
+ ctx.rotate(theta);
+ // Wheel side-rings and spokes, drawn as industrial steel and warm metal paddles.
+ ctx.strokeStyle='#263743';ctx.lineWidth=.18;ctx.beginPath();ctx.arc(0,0,w.r-.035,0,TAU);ctx.stroke();
+ ctx.strokeStyle='#7894a6';ctx.lineWidth=.024;ctx.beginPath();ctx.arc(0,0,w.r+.04,0,TAU);ctx.stroke();
+ ctx.strokeStyle='#405d70';ctx.lineWidth=.10;ctx.beginPath();ctx.arc(0,0,w.inner,0,TAU);ctx.stroke();
+ ctx.strokeStyle='#9bb3bf';ctx.lineWidth=.015;ctx.beginPath();ctx.arc(0,0,w.inner+.05,0,TAU);ctx.stroke();
+ for(let i=0;i<w.blades;i++){
+  let a=i*TAU/w.blades,ax=Math.cos(a-.16)*w.inner,ay=Math.sin(a-.16)*w.inner,bx=Math.cos(a)*w.r,by=Math.sin(a)*w.r;
+  ctx.strokeStyle='#09141c';ctx.lineWidth=.128;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
+  ctx.strokeStyle=i%2?'#b78955':'#d5ac70';ctx.lineWidth=.078;ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
+  ctx.strokeStyle='#f7d7a2';ctx.lineWidth=.012;ctx.beginPath();ctx.moveTo(ax,ay-.025);ctx.lineTo(bx,by-.025);ctx.stroke();
+  if(i%2===0){ctx.strokeStyle='#566a78';ctx.lineWidth=.065;ctx.beginPath();ctx.moveTo(Math.cos(a)*.22,Math.sin(a)*.22);ctx.lineTo(Math.cos(a-.16)*(w.inner-.06),Math.sin(a-.16)*(w.inner-.06));ctx.stroke()}
+  ctx.fillStyle='#253844';ctx.beginPath();ctx.arc(bx,by,.052,0,TAU);ctx.fill();ctx.strokeStyle='#9cb9c6';ctx.lineWidth=.012;ctx.stroke();
+ }
+ const hub=ctx.createRadialGradient(-.10,-.10,.025,0,0,.32);hub.addColorStop(0,'#a7bdca');hub.addColorStop(.48,'#657b89');hub.addColorStop(1,'#2e424f');ctx.fillStyle=hub;ctx.beginPath();ctx.arc(0,0,.31,0,TAU);ctx.fill();ctx.strokeStyle='#e0eff6';ctx.lineWidth=.018;ctx.stroke();ctx.fillStyle='#172b36';ctx.beginPath();ctx.arc(0,0,.13,0,TAU);ctx.fill();ctx.restore();
+}
+function drawGenerator(){
+ const y=WHEEL.y,x0=WHEEL.x,x1=9.36,ratio=3.2,omega=m.omega;
+ // Two pulleys are connected by a visible drive belt.
+ ctx.save();ctx.strokeStyle='#11171b';ctx.lineWidth=.088;ctx.beginPath();ctx.moveTo(x0,y-.23);ctx.lineTo(x1,y-.12);ctx.stroke();ctx.beginPath();ctx.moveTo(x0,y+.23);ctx.lineTo(x1,y+.12);ctx.stroke();ctx.strokeStyle='#667179';ctx.lineWidth=.018;ctx.beginPath();ctx.moveTo(x0,y-.245);ctx.lineTo(x1,y-.135);ctx.moveTo(x0,y+.245);ctx.lineTo(x1,y+.135);ctx.stroke();
+ function pulley(x,r,a){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.fillStyle='#172733';ctx.strokeStyle='#a7b7bc';ctx.lineWidth=.022;ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fill();ctx.stroke();ctx.strokeStyle='#879aab';for(let i=0;i<5;i++){let v=i*TAU/5;ctx.beginPath();ctx.moveTo(Math.cos(v)*r*.25,Math.sin(v)*r*.25);ctx.lineTo(Math.cos(v)*r*.86,Math.sin(v)*r*.86);ctx.stroke()}ctx.fillStyle='#d2dce2';ctx.beginPath();ctx.arc(0,0,r*.22,0,TAU);ctx.fill();ctx.restore()}
+ pulley(x0,.24,m.angle);pulley(x1,.132,m.angle*ratio);
+ // Generator housing and rotor.
+ ctx.fillStyle='#202e3a';ctx.fillRect(9.66,4.03,1.44,.11);ctx.fillStyle='#354857';ctx.fillRect(9.92,4.13,.23,2.20);ctx.fillRect(10.65,4.13,.23,2.20);
+ let body=gradient(ctx,9.54,3.05,9.54,4.12,[[0,'#63829a'],[.15,'#3e6178'],[.62,'#223846'],[1,'#142632']]);rectRound(9.55,3.09,1.59,1.02,.12);ctx.fillStyle=body;ctx.fill();ctx.strokeStyle='#688fa6';ctx.lineWidth=.028;ctx.stroke();
+ for(let i=0;i<9;i++){ctx.fillStyle='#152c3b';ctx.fillRect(9.87+i*.115,3.20,.056,.78)}
+ ctx.fillStyle='#253f52';ctx.fillRect(9.46,3.36,.18,.52);ctx.strokeStyle='#86aebe';ctx.strokeRect(9.46,3.36,.18,.52);
+ ctx.fillStyle='#2c4655';ctx.fillRect(11.10,3.39,.17,.48);ctx.strokeStyle='#7494a5';ctx.strokeRect(11.10,3.39,.17,.48);
+ let active=Math.min(1,m.genPower/65),powerColor=active>.015?'#8aefba':'#677f88';ctx.fillStyle=powerColor;ctx.beginPath();ctx.arc(10.92,3.29,.055,0,TAU);ctx.fill();
+ if(active>.015){let glow=ctx.createRadialGradient(10.92,3.29,.012,10.92,3.29,.20);glow.addColorStop(0,'rgba(111,244,171,'+(.28+active*.2)+')');glow.addColorStop(1,'rgba(111,244,171,0)');ctx.fillStyle=glow;ctx.fillRect(10.70,3.08,.44,.44)}
+ ctx.strokeStyle='#62cea4';ctx.lineWidth=.035;ctx.beginPath();ctx.moveTo(10.65,3.09);ctx.lineTo(10.65,2.68);ctx.lineTo(11.38,2.68);ctx.lineTo(11.38,2.17);ctx.stroke();
+ ctx.strokeStyle=active>.015?'#8bffcb':'#47665c';ctx.lineWidth=.025;ctx.setLineDash([.09,.13]);ctx.lineDashOffset=-m.elapsed*(.2+Math.min(3,active*2));ctx.beginPath();ctx.moveTo(10.65,3.09);ctx.lineTo(10.65,2.68);ctx.lineTo(11.38,2.68);ctx.lineTo(11.38,2.17);ctx.stroke();ctx.setLineDash([]);
+ textAt('GENERATOR',10.35,2.88,.13,'#b5cfdb','center');ctx.fillStyle='#0d2426';rectRound(10.43,1.73,1.27,.44,.065);ctx.fill();ctx.strokeStyle='#427b70';ctx.lineWidth=.02;ctx.stroke();textAt(m.genPower.toFixed(1)+' W',11.065,1.95,.19,'#a3f8cd','center');
+ ctx.restore();
+}
+function drawSlates(){
+ for(const s of m.slates){const active=s===selected,dragging=s===held;
+  ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.angle);let w=s.length,h=s.width;
+  if(active){ctx.strokeStyle=dragging?'#fce4ad':'#aebfff';ctx.lineWidth=.018;ctx.setLineDash([.065,.045]);rectRound(-w/2-.08,-h/2-.08,w+.16,h+.16,.045);ctx.stroke();ctx.setLineDash([])}
+  ctx.fillStyle=gradient(ctx,0,-h/2,0,h/2,[[0,s.color],[1,'#6e5e4e']]);rectRound(-w/2,-h/2,w,h,.025);ctx.fill();ctx.strokeStyle=active?'#fff0c5':'#d4bd9b';ctx.lineWidth=.012;ctx.stroke();
+  for(let x=-w/2+.13;x<w/2;x+=.20){ctx.fillStyle='#473c32';ctx.beginPath();ctx.arc(x,0,.016,0,TAU);ctx.fill()}
+  if(active){ctx.fillStyle='#ffe7b5';ctx.beginPath();ctx.arc(0,0,.028,0,TAU);ctx.fill()}
+  ctx.restore();
+  if(active){textAt('SLATE '+s.id+(dragging?' · MOVING':' · ANCHORED'),s.x,s.y-.26,.105,'#ffdfa9','center')}
+ }
+}
+function draw(){
+ const s=view.scale*view.dpr;ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(backdrop,0,0);ctx.setTransform(s,0,0,s,view.ox*view.dpr,view.oy*view.dpr);
+ drawChannel();drawPressureStream();drawWheel();drawFluid();drawGenerator();drawSlates();
+ textAt('TAILRACE / DRAIN',.24,6.58,.11,'#a0c4d1');textAt('WATERWHEEL',WHEEL.x,5.38,.13,'#9db6c6','center');
+ if(paused){ctx.fillStyle='#08111dcc';rectRound(5.30,.26,1.4,.36,.065);ctx.fill();ctx.strokeStyle='#698399';ctx.lineWidth=.02;ctx.stroke();textAt('PAUSED',6,.44,.15,'#c8d9e9','center')}
+}
+function drawSpark(){
+ let w=chart.width,h=chart.height,max=Math.max(10,...powerHistory)*1.1;cc.clearRect(0,0,w,h);let grad=cc.createLinearGradient(0,0,0,h);grad.addColorStop(0,'#83e7f3');grad.addColorStop(1,'#4d9ecb');
+ cc.strokeStyle=grad;cc.lineWidth=2.3;cc.beginPath();powerHistory.forEach((p,i)=>{let x=i/(powerHistory.length-1)*(w-2)+1,y=h-4-p/max*(h-9);i?cc.lineTo(x,y):cc.moveTo(x,y)});cc.stroke();
+}
+function setMetric(id,value,unit){const el=$(id);el.textContent=value;const span=document.createElement('span');span.textContent=unit;el.appendChild(span)}
+function refreshMetrics(dt){smoothPower+=(m.genPower-smoothPower)*Math.min(1,dt*4);setMetric('power',smoothPower.toFixed(1),'W');setMetric('energy',m.energy.toFixed(3),'Wh');setMetric('rpm',(Math.abs(m.omega)*60/TAU).toFixed(1),'RPM');setMetric('loadMetric',Math.round(config.load*100),'%');refreshHydraulics();if(m.elapsed-prevSample>=.18){prevSample=m.elapsed;powerHistory.shift();powerHistory.push(smoothPower);drawSpark()}}
+function refreshHydraulics(){
+ const h=solveHydraulics(m,config);
+ $('actualFlow').textContent=h.actual.toFixed(1)+' L/s';
+ $('throatArea').textContent=Math.round(h.ratio*100)+'%';
+ $('throatVelocity').textContent=h.throatSpeed.toFixed(2)+' m/s';
+ $('outletVelocity').textContent=h.outletSpeed.toFixed(2)+' m/s';
+ $('pressureDrop').textContent=h.blocked&&h.requested>0?'Limit':h.pressure.toFixed(1)+' kPa';$('pressureDrop').classList.toggle('limit',h.limited);
+ $('hydraulicStatus').textContent=h.blocked?'Blocked passage · Supply stopped':h.limited?'Pressure limit reached · Pump reduced flow to conserve mass':'Q = A × v · Constant-flow supply maintained';
+}
+function loadFunnel(){
+ release();m.slates=[];selected=null;
+ const mid=(DUCT.top+DUCT.bottom)/2,half=DUCT.bottom-DUCT.top;
+ const x1=2.40,x2=4.64,w=.095,innerHalf=half*.25;
+ for(let sign of [-1,1]){let y1=mid+sign*(half/2+.10),y2=mid+sign*(innerHalf+w/2),dx=x2-x1,dy=y2-y1;
+ m.slates.push({id:nextID++,x:(x1+x2)/2,y:(y1+y2)/2,angle:Math.atan2(dy,dx),length:Math.hypot(dx,dy),width:w,vx:0,vy:0,spin:0,color:slatePalette[m.slates.length]})}
+ updateSlateControls();refreshHydraulics();draw();
+}
+function updateSlateControls(){const count=m.slates.length;$('slateCount').textContent=count+' / '+MAX_SLATES;$('addSlate').disabled=count>=MAX_SLATES;$('clearSlates').disabled=count===0;$('deleteSlate').disabled=!selected;$('rotateLeft').disabled=!selected;$('rotateRight').disabled=!selected;$('modeLabel').textContent=held?'Moving slate '+held.id+' · Release to anchor':'2D · Continuity + particle dynamics'}
+function addSlate(){if(m.slates.length>=MAX_SLATES)return;const n=m.slates.length;let s={id:nextID++,x:4.68+(n%3)*.54,y:.87+Math.floor(n/3)*.28,angle:-.12,length:1.75,width:.095,vx:0,vy:0,spin:0,color:slatePalette[n%slatePalette.length]};m.slates.push(s);selected=s;updateSlateControls();draw()}
+function pickSlate(p){let best=null,bestDist=.24;for(let i=m.slates.length-1;i>=0;i--){let s=m.slates[i],e=slateEnds(s),dx=e.bx-e.ax,dy=e.by-e.ay,t=clamp(((p.x-e.ax)*dx+(p.y-e.ay)*dy)/(dx*dx+dy*dy),0,1),dist=Math.hypot(p.x-e.ax-dx*t,p.y-e.ay-dy*t);if(dist<bestDist){best=s;bestDist=dist}}return best}
+canvas.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;const p=toWorld(e),s=pickSlate(p);selected=s;if(s){held=s;pointerId=e.pointerId;offset.x=s.x-p.x;offset.y=s.y-p.y;s.vx=s.vy=s.spin=0;try{canvas.setPointerCapture(e.pointerId)}catch{}canvas.style.cursor='grabbing';canvas.focus({preventScroll:true});e.preventDefault()}updateSlateControls();draw()});
+canvas.addEventListener('pointermove',e=>{let p=toWorld(e);if(held&&e.pointerId===pointerId){let nx=clamp(p.x+offset.x,.25,11.75),ny=clamp(p.y+offset.y,.3,6.15);held.vx=clamp((nx-held.x)*35,-8,8);held.vy=clamp((ny-held.y)*35,-8,8);held.x=nx;held.y=ny;draw()}else canvas.style.cursor=pickSlate(p)?'grab':'crosshair'});
+function release(e){if(!held||(e&&e.pointerId!==pointerId))return;held.vx=held.vy=held.spin=0;held=null;pointerId=null;keys.q=keys.e=false;canvas.style.cursor='grab';updateSlateControls();draw()}
+canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);canvas.addEventListener('lostpointercapture',release);window.addEventListener('blur',()=>release());
+window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(held&&(k==='q'||k==='e')){keys[k]=true;e.preventDefault()}});
+window.addEventListener('keyup',e=>{let k=e.key.toLowerCase();if(k==='q'||k==='e')keys[k]=false});
+function rotateSelected(a){if(!selected)return;selected.angle=(selected.angle+a)%TAU;draw()}
+$('addSlate').onclick=addSlate;$('funnel').onclick=loadFunnel;$('rotateLeft').onclick=()=>rotateSelected(-PI/12);$('rotateRight').onclick=()=>rotateSelected(PI/12);
+function removeSelected(){if(!selected)return;const index=m.slates.indexOf(selected);if(index>=0)m.slates.splice(index,1);if(held===selected)release();selected=null;updateSlateControls();draw()}
+$('deleteSlate').onclick=removeSelected;$('clearSlates').onclick=()=>{release();m.slates=[];selected=null;updateSlateControls();draw()};
+function slider(id,output,format,onInput){let el=$(id);function run(){let value=Number(el.value);el.style.setProperty('--fill',((value-Number(el.min))/(Number(el.max)-Number(el.min))*100)+'%');$(output).textContent=format(value);onInput(value)}el.oninput=run;run()}
+slider('flow','flowOut',v=>v+' L/s',v=>config.flow=v);slider('speed','speedOut',v=>v.toFixed(1)+' m/s',v=>config.speed=v);slider('load','loadOut',v=>v+'%',v=>{config.load=v/100;setMetric('loadMetric',v,'%')});
+function setPaused(on){paused=on;$('pauseLabel').textContent=on?'Resume':'Pause';$('pause').setAttribute('aria-pressed',String(on));$('pauseIcon').setAttribute('d',on?'M7 4l9 6-9 6z':'M7 4v12M13 4v12');$('runState').textContent=on?'Simulation paused':'Simulation running';$('runDot').style.background=on?'#f3bf78':'#83e2b1'}
+$('pause').onclick=()=>setPaused(!paused);
+$('restart').onclick=()=>{let slates=m.slates;release();m=createModel();m.slates=slates;smoothPower=0;powerHistory.fill(0);prevSample=0;accum=0;setPaused(false);refreshMetrics(.1);drawSpark();draw()};
+const PI=Math.PI;
+function tick(now){
+ if(PREVIEW&&last&&now-last<32){requestAnimationFrame(tick);return}
+ let dt=last?Math.min(.048,(now-last)/1000):1/60;last=now;
+ if(held){
+  let spin=(Number(keys.e)-Number(keys.q))*1.9;held.spin=spin;held.angle=(held.angle+spin*dt)%TAU;held.vx*=Math.max(0,1-12*dt);held.vy*=Math.max(0,1-12*dt);
+ }
+ if(!paused){accum+=dt;let n=0;while(accum>=DT&&n<8){stepModel(m,DT,config);accum-=DT;n++}}else accum=0;
+ draw();if(++frame%5===0)refreshMetrics(dt*5);requestAnimationFrame(tick)
+}
+updateSlateControls();refreshHydraulics();resize();window.addEventListener('resize',resize);new ResizeObserver(resize).observe($('canvasWrap'));requestAnimationFrame(tick);
+</script>
+</body>
+</html>
